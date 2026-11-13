@@ -571,6 +571,21 @@ export function createTools(client: MarkaestroClient): ToolDefinition[] {
       readOnly: true,
       handler: ({ productId }) => get("/api/public/v1/tiktok/creator-info", { productId: productId as string | undefined }),
     },
+    {
+      name: "get_post_approval", title: "Read post approval", readOnly: true,
+      description: "Read a post's approval status and updatedAt before submitting or reviewing. Clients can read only submitted content. Requires posts.read.",
+      inputSchema: { postId: z.string() },
+      handler: ({ postId }) => get(`/api/public/v1/posts/${encodeURIComponent(String(postId))}/approval`),
+    },
+    ...([
+      ["submit_post_for_approval", "Submit post for approval", "submit", "Submit the current saved draft for human review. Requires posts.write. Does not publish or schedule it."],
+      ["approve_post", "Approve a post", "approve", "Approve the exact submitted content only when the user explicitly asks you to approve it. Requires posts.approve and current approver authority. Approval permits later publishing; it does not publish immediately."],
+      ["request_post_changes", "Request post changes", "request_changes", "Return a submitted post for revisions with an optional review note. Requires posts.approve. This overwrites its review state and prevents publication until approved again."],
+    ] as const).map(([name, title, action, description]): ToolDefinition => ({
+      name, title, description, readOnly: false, destructive: true, openWorld: false,
+      inputSchema: { postId: z.string(), expectedUpdatedAt: z.string().describe("updatedAt from get_post or get_post_approval, to prevent reviewing a stale version"), note: z.string().max(2000).optional() },
+      handler: ({ postId, expectedUpdatedAt, note }) => client.request("POST", `/api/public/v1/posts/${encodeURIComponent(String(postId))}/approval`, { action, expectedUpdatedAt, ...(note ? { note } : {}) }),
+    })),
   ];
 }
 
@@ -584,6 +599,7 @@ export function describeError(error: unknown): string {
     if (error.retryAfterSeconds) lines.push(`Retry after ${error.retryAfterSeconds} seconds.`);
     if (error.status === 401) lines.push("Check MARKAESTRO_API_KEY: the key is missing, revoked, expired, or in the wrong mode.");
     if (error.status === 403 && error.code === "FORBIDDEN_AGENT_CONNECTION") lines.push("Connected agents manage social media only. Ask the user to do this in Markaestro.");
+    else if (error.code === "POST_APPROVAL_REQUIRED") lines.push("Submit this post for review with submit_post_for_approval, then wait for an authorized person to approve it. Do not approve your own work to bypass review.");
     else if (error.status === 403) lines.push("The key lacks the scope for this call. Create a key with the needed scopes under Settings > API Access.");
     if (error.status === 402) lines.push("The workspace hit a plan limit or has no active subscription.");
     // requestId stays on the error object for logs but is not shown to the

@@ -41,3 +41,18 @@ https://markaestro.com/developers/agents (add `?client=cursor`, `chatgpt`,
 `grok`, `grok-bot`, `openclaw`, or `hermes` to open it directly). The skill
 in this repository is client-agnostic and can be installed from ClawHub or
 by URL where the client supports Agent Skills.
+
+
+### Post approvals (0.5.0)
+
+Use `get_post_approval` to read the current review state and `updatedAt`.
+`submit_post_for_approval` submits a saved draft; `approve_post` and
+`request_post_changes` review that exact version. Review actions need the explicit
+`posts.approve` scope and current reviewer authority. Existing OAuth defaults do
+not gain this scope automatically. Call review tools only on explicit user
+instruction, never to bypass a required review.
+
+Owner, Admin and Manager / Publisher authors publish directly. Content Creator
+posts require approval when enabled by the workspace owner. Client reviewers see
+submitted content only. Editing captions, media, destinations, or platform
+settings invalidates the approval. Existing tools and v1 requests are unchanged.

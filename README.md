@@ -108,3 +108,18 @@ privately to support@markaestro.com rather than in a public issue.
 ## License
 
 MIT. Copyright (c) 2026 Aethos Solutions LLC.
+
+
+### Post approvals (0.5.0)
+
+Use `get_post_approval` to read the current review state and `updatedAt`.
+`submit_post_for_approval` submits a saved draft; `approve_post` and
+`request_post_changes` review that exact version. Review actions need the explicit
+`posts.approve` scope and current reviewer authority. Existing OAuth defaults do
+not gain this scope automatically. Call review tools only on explicit user
+instruction, never to bypass a required review.
+
+Owner, Admin and Manager / Publisher authors publish directly. Content Creator
+posts require approval when enabled by the workspace owner. Client reviewers see
+submitted content only. Editing captions, media, destinations, or platform
+settings invalidates the approval. Existing tools and v1 requests are unchanged.

@@ -49,6 +49,7 @@ export function buildServer(client: MarkaestroClient, options: ServerOptions = {
       "Markaestro schedules and publishes social posts. A connection covers one brand or every brand in its workspace.",
       "Start with list_products, then list_destinations when a channel needs a destinationId. If list_products returns several brands, pass productId when creating posts or Evergreen queues.",
       "create_post saves a draft unless scheduledAt is set. publish_post publishes now; ask the user before publishing anything public.",
+      "Use get_post_approval and submit_post_for_approval when review is required. Only call approve_post or request_post_changes on explicit user instruction; never approve content just to get around a review requirement. Editing reviewed content invalidates its approval.",
       "Upload media with upload_media before referencing it. Read get_channel_rules for per-channel limits, and get_brand_profile before writing captions.",
       "Edit drafts and scheduled posts with update_post. Agents cannot delete published posts or change account settings, billing, team, keys, or channel connections; send the user to Markaestro for those.",
       "Use preview_evergreen_queue before creating an Intelligent Evergreen queue, and get explicit confirmation before activation.",

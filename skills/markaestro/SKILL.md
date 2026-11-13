@@ -209,3 +209,16 @@ The same operations exist as REST calls with
 `Authorization: Bearer mk_...` against `https://markaestro.com/api/public/v1`.
 The OpenAPI description is served at `/api/public/v1/openapi.json`. Send an
 `Idempotency-Key` header on every mutation.
+
+
+## Post approval workflow
+
+When publishing returns `POST_APPROVAL_REQUIRED`, keep the post as a draft and
+use `get_post_approval` and `submit_post_for_approval`. Wait for an authorized
+human reviewer. Never approve the work simply to get around review.
+`approve_post` and `request_post_changes` require an explicit user request,
+`posts.approve`, and `expectedUpdatedAt` from the latest saved post or approval
+read. Older connections must explicitly authorize the new scope before reviewing.
+Clients can review submitted content but cannot create or publish. Content
+Creator posts require approval when enabled; Owner, Admin and Manager / Publisher
+authors publish directly. Content edits invalidate approval.
