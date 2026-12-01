@@ -1,0 +1,51 @@
+name: Repository size
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: ['**']
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    name: Repository size guard
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            .github/repository-size
+      - name: Inspect new Git content
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          GIT_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "$GIT_AUTH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL%/}/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          base="$EVENT_BASE"
+          if [[ -n "$base" && "$base" != 0000000000000000000000000000000000000000 ]]; then
+            if ! git cat-file -e "$base^{commit}"; then
+              git fetch --filter=blob:none --no-tags origin "$base"
+            fi
+          else
+            default="refs/remotes/origin/$DEFAULT_BRANCH"
+            base=$(git merge-base "$default" "$EVENT_HEAD")
+            if [[ "$base" == "$EVENT_HEAD" && "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+              base=$(git rev-parse "$EVENT_HEAD^" 2>/dev/null || git hash-object -t tree /dev/null)
+            fi
+          fi
+          python3 .github/repository-size/check.py "$base" "$EVENT_HEAD"
