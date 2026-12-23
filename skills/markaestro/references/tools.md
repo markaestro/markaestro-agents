@@ -80,7 +80,30 @@ Markaestro.
 `source` is a public http(s) URL or a `data:` URL; the local
 `@markaestro/mcp` package also takes a file path (the hosted server refuses
 one, because it cannot read the caller's disk). The type is inferred from the
-extension when `contentType` is omitted.
+extension when `contentType` is omitted. On the hosted server a `data:` URL
+fits an image up to the 10 MB image limit; send videos, and anything larger,
+as a URL or through an upload link (next).
+
+**`create_media_upload`** `{ fileName, sizeBytes, contentType? }` → `{ uploadId, uploadUrl, uploadMethod, uploadHeaders, expiresAt, note }`
+A signed link for one local file: images up to 10 MB, video up to 250 MB.
+`sizeBytes` must be exact. The link lasts 15 minutes and needs no API key:
+
+```bash
+curl -f -X PUT "$uploadUrl" -H "Content-Type: video/mp4" \
+  -H "x-goog-content-length-range: 0,$sizeBytes" --data-binary @launch.mp4
+```
+
+Send the headers exactly as `uploadHeaders` returned them. Each link reserves
+its declared size in the workspace's storage until it is used or, normally
+within 45 minutes, released; ask only for one you will use.
+
+**`complete_media_upload`** `{ uploadId }` → `{ asset }`
+Checks the stored type and size and creates the asset. Repeating it for a
+finished upload returns the same asset. Errors:
+`VALIDATION_UPLOAD_NOT_RECEIVED` (nothing arrived yet; send the file to the
+same link and try again), `VALIDATION_UPLOAD_METADATA_MISMATCH` (wrong size or
+type; get a new link), `VALIDATION_INVALID_UPLOAD_SESSION` (expired or already
+rejected; get a new link).
 
 **`list_media`** `{ type?: "image" | "video", limit?, cursor? }` → `{ assets: [...], nextCursor }`
 

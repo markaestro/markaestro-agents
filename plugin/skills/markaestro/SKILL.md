@@ -100,7 +100,15 @@ point the user to Markaestro rather than looking for another way.
 - Upload first with `upload_media` (a public URL or data URL; a file path
   only with the local `@markaestro/mcp` package, since the hosted server
   cannot read your disk), then pass the returned asset id in
-  `mediaAssetIds`. Uploads count against the monthly quota, so reuse an asset
+  `mediaAssetIds`.
+- For a file you hold locally, when connected to the hosted server and able
+  to send HTTP requests: `create_media_upload` with the exact byte size, PUT
+  the file to `uploadUrl` with every header in `uploadHeaders`, then
+  `complete_media_upload`. This is the route for local videos. If your
+  environment cannot reach the link, do not keep requesting new ones, since
+  each reserves storage: ask the user for a public URL or to upload the file
+  in Markaestro, then find it with `list_media`.
+- Uploads count against the monthly quota, so reuse an asset
   from `list_media` when the same file was uploaded before.
 - Instagram, TikTok, and Pinterest require media. LinkedIn requires text.
   Video must be the only media item on LinkedIn and Pinterest. YouTube takes

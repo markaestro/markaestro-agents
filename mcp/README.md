@@ -30,6 +30,7 @@ report on one brand instead of the whole workspace.
 | `bulk_posts` | Reschedule or restatus up to 25 posts |
 | `create_posts` | Up to 25 posts in one call, per-item results |
 | `upload_media` | Upload from a file path, URL, or data URL; returns the asset id |
+| `create_media_upload`, `complete_media_upload` | Get a signed link, send a local file to it (video up to 250 MB), then turn it into an asset. For agents on the hosted server, which cannot read files |
 | `list_media`, `get_media` | Uploaded assets, processing state, reference counts |
 | `get_analytics` | Brand performance over a window: totals, channels, daily series, top posts, heatmap, insights. Covers posts published through Markaestro and posts published directly on the platform |
 | `list_post_analytics` | Every post in the window with its latest metrics and source, sortable by views, reach, engagements, or engagement rate |
@@ -197,5 +198,5 @@ instruction, never to bypass a required review.
 
 Owner, Admin and Manager / Publisher authors publish directly. Content Creator
 posts require approval when enabled by the workspace owner. Client reviewers see
-submitted content only. Editing captions, media, destinations, or platform
+submitted content only for brands their owner assigned to them. With staged approvals, the internal decision returns pending and hands the post to an assigned Client. Check the returned status before scheduling or publishing. Editing captions, media, destinations, or platform
 settings invalidates the approval. Existing tools and v1 requests are unchanged.

@@ -80,8 +80,8 @@ claude mcp add markaestro -e MARKAESTRO_API_KEY=mk_live_... -- npx -y @markaestr
   activating an Evergreen queue.
 - Every tool declares `readOnlyHint`, `destructiveHint`, and `openWorldHint`
   explicitly, set from what it does: `destructiveHint` on every write except
-  the purely additive ones (`create_evergreen_queue`, `upload_media`), because
-  the rest edit, remove, unschedule, overwrite stored data or a status, or send
+  the purely additive ones (`create_evergreen_queue`, `upload_media`,
+  `create_media_upload`, `complete_media_upload`), because the rest edit, remove, unschedule, overwrite stored data or a status, or send
   to a platform now or on a schedule, and
   `openWorldHint` on tools that can change what appears on a platform, now or
   on a schedule. Clients that honor annotations, Claude among them, ask for

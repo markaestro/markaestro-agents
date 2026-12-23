@@ -4,7 +4,7 @@
  * them into the MCP server.
  */
 import { z } from "zod";
-import { MarkaestroApiError, type MarkaestroClient } from "./client";
+import { MarkaestroApiError, resolveContentType, type MarkaestroClient } from "./client";
 
 export const CHANNELS = ["facebook", "instagram", "tiktok", "threads", "pinterest", "linkedin", "x", "youtube"] as const;
 export const DELIVERY_MODES = ["direct_publish", "platform_inbox", "manual_reminder"] as const;
@@ -504,6 +504,44 @@ export function createTools(client: MarkaestroClient): ToolDefinition[] {
       }).then((asset) => ({ asset })),
     },
     {
+      name: "create_media_upload",
+      title: "Get a media upload link",
+      description: "Get a signed link for uploading a file you hold locally, such as a video too large for a data: URL. Use it when you can send an HTTP request with the file's bytes. The link accepts one file, of the declared type and up to the declared size, for 15 minutes. Send the raw bytes to uploadUrl with uploadMethod and every header in uploadHeaders, then call complete_media_upload. Images up to 10 MB, video up to 250 MB. The declared size counts against the workspace's storage as soon as the link is created, and is released if the link expires unused.",
+      inputSchema: {
+        fileName: z.string().min(1).max(500).describe("File name with its extension, for example launch.mp4"),
+        sizeBytes: z.number().int().positive().describe("Exact size of the file in bytes; an upload of any other size is rejected"),
+        contentType: z.string().optional().describe("Inferred from the file extension when omitted"),
+      },
+      readOnly: false,
+      destructive: false,
+      handler: async ({ fileName, sizeBytes, contentType }) => {
+        const session = await client.createUploadSession({
+          fileName: String(fileName),
+          contentType: resolveContentType(String(fileName), contentType as string | undefined),
+          sizeBytes: Number(sizeBytes),
+        });
+        return {
+          uploadId: session.id,
+          uploadUrl: session.uploadUrl,
+          uploadMethod: session.uploadMethod ?? "PUT",
+          uploadHeaders: session.uploadHeaders ?? {},
+          expiresAt: session.expiresAt,
+          note: "The link carries its own authorization, so send no Authorization header with the file. The upload is not in the media library until complete_media_upload succeeds.",
+        };
+      },
+    },
+    {
+      name: "complete_media_upload",
+      title: "Finish a media upload",
+      description: "Finish an upload started with create_media_upload, after the file was sent to its uploadUrl. Checks the stored file's type and size and returns the media asset; pass its id in create_post mediaAssetIds. Calling it again for a finished upload returns the same asset. If nothing has arrived yet, the link stays open until it expires; a file that fails the check needs a new link.",
+      inputSchema: {
+        uploadId: z.string().describe("uploadId from create_media_upload"),
+      },
+      readOnly: false,
+      destructive: false,
+      handler: async ({ uploadId }) => ({ asset: await client.finalizeUploadSession(String(uploadId)) }),
+    },
+    {
       name: "list_media",
       title: "List media",
       description: "List uploaded media assets with their ids, type, dimensions, and how many posts reference them.",
@@ -579,7 +617,7 @@ export function createTools(client: MarkaestroClient): ToolDefinition[] {
     },
     ...([
       ["submit_post_for_approval", "Submit post for approval", "submit", "Submit the current saved draft for human review. Requires posts.write. Does not publish or schedule it."],
-      ["approve_post", "Approve a post", "approve", "Approve the exact submitted content only when the user explicitly asks you to approve it. Requires posts.approve and current approver authority. Approval permits later publishing; it does not publish immediately."],
+      ["approve_post", "Approve a post", "approve", "Approve the exact submitted content only when the user explicitly asks you to approve it. Requires posts.approve and current approver authority. An internal approval can hand the post to its assigned client. Check approval.status: only approved permits later publishing. This action never publishes immediately."],
       ["request_post_changes", "Request post changes", "request_changes", "Return a submitted post for revisions with an optional review note. Requires posts.approve. This overwrites its review state and prevents publication until approved again."],
     ] as const).map(([name, title, action, description]): ToolDefinition => ({
       name, title, description, readOnly: false, destructive: true, openWorld: false,
