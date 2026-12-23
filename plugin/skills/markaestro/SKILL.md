@@ -37,8 +37,7 @@ Read those when you need an exact field name.
      the server URL `https://markaestro.com/api/public/v1/mcp` directly.
    - Headless or CI only (no browser), and Grok Bot: a workspace API key from
      Settings, API is passed as a header instead:
-     `claude mcp add --transport http markaestro https://markaestro.com/api/public/v1/mcp --header "Authorization: Bearer mk_..."`,
-     or the local package: `claude mcp add markaestro -e MARKAESTRO_API_KEY=mk_... -- npx -y @markaestro/mcp`.
+     `claude mcp add --transport http markaestro https://markaestro.com/api/public/v1/mcp --header "Authorization: Bearer mk_..."`.
      `https://markaestro.com/developers/agents?client=headless` has the same
      header for other clients' config files.
 2. Call `get_channel_rules` once per session. It returns the per-channel

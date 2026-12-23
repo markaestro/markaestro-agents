@@ -14,8 +14,8 @@ sign in again later, or switch brands, run `/mcp` and choose `markaestro`.
 The MCP server entry points at `https://markaestro.com/api/public/v1/mcp`
 with no credentials, so Claude Code uses OAuth. The URL is fixed rather than
 read from an environment variable, so every host that loads the plugin
-reaches the same server. For headless use with a static key, or to point at
-a local build, register the server yourself instead:
+reaches the same server. For headless use with a static key, register that
+same address with the key as a header:
 
 ```bash
 claude mcp add --transport http markaestro https://markaestro.com/api/public/v1/mcp \
